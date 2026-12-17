@@ -85,5 +85,31 @@ class KofiaFallbackTests(unittest.TestCase):
             self.assertLessEqual((end_day - start_day).days + 1, module.KOFIA_CHUNK_DAYS)
 
 
+class VerifyIndexTests(unittest.TestCase):
+    def test_append_only_after_matching_all_three_balances(self):
+        import json
+        history = module.pd.read_csv(SCRIPTS_DIR.parent / "data/a-share-margin/kofia-history.csv",
+                                     parse_dates=["date"], nrows=6)
+        history.date = history.date.dt.date
+        rows = [dict(date=str(d), total=int(t)*10**6, kospi=int(k)*10**6, kosdaq=int(q)*10**6)
+                for d, t, k, q, _ in history.itertuples(index=False, name=None)]
+        # Allow for independent rounding of the historical market components.
+        for row in rows:
+            delta = row["total"] - row["kospi"] - row["kosdaq"]
+            row["kospi"] += delta // 3
+            row["kosdaq"] += delta // 3
+            row["total"] = row["kospi"] + row["kosdaq"]
+        def fetch():
+            data = json.dumps(rows, separators=(",", ":"))
+            page = "".join(f"self.__next_f.push([1,{json.dumps(part)}])" for part in (data[:35], data[35:]))
+            with patch.object(module, "urlopen", return_value=FakeResponse(page.encode())):
+                return module.append_verifyindex(history.iloc[:5])
+        module.pd.testing.assert_frame_equal(fetch(), history)
+        rows[1]["kospi"] += 10**6
+        rows[1]["kosdaq"] -= 10**6
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            fetch()
+
+
 if __name__ == "__main__":
     unittest.main()

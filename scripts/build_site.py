@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = ROOT / "scripts"
 SITE_DIR = ROOT / "site"
 CONFIG_PATH = ROOT / "charts.yml"
-DATA_SOURCES = "东方财富、新浪财经、CryptoCompare、DefiLlama、Binance、KOFIA FreeSIS、FinMind、TWSE、Yahoo Finance、Naver Finance、CNBC、TradingView、ICE、CSV"
+DATA_SOURCES = "东方财富、新浪财经、CryptoCompare、DefiLlama、Binance、KOFIA FreeSIS、VerifyIndex、FinMind、TWSE、Yahoo Finance、Naver Finance、CNBC、TradingView、ICE、CSV"
 CATEGORY_SOURCES = {
-    "a-share-margin": "东方财富、新浪财经、KOFIA FreeSIS、FinMind、TWSE、Yahoo Finance、Naver Finance、TradingView",
+    "a-share-margin": "东方财富、新浪财经、KOFIA FreeSIS、VerifyIndex、FinMind、TWSE、Yahoo Finance、Naver Finance、TradingView",
     "crypto-liquidity": "CryptoCompare、Binance、DefiLlama、FRED、Farside Investors、U.S. Treasury Fiscal Data",
     "intraday-analysis": "Binance",
     "other-markets": "TradingView、ICE、CSV",
@@ -122,10 +122,15 @@ def build_korea_margin_kospi(chart: dict) -> dict:
     try:
         recent = module.fetch_credit_financing_balance(financing["date"].max())
     except RuntimeError as exc:
-        print(f"::warning::KOFIA unavailable, financing ends {financing['date'].max()}: {exc}")
+        print(f"::warning::KOFIA unavailable: {exc}")
     else:
         financing = pd.concat([financing, recent]).drop_duplicates("date", keep="last")
-        financing.to_csv(history, index=False)
+    if financing["date"].max() < datetime.now(ZoneInfo("Asia/Seoul")).date():
+        try:
+            financing = module.append_verifyindex(financing)
+        except (OSError, ValueError, module.IncompleteRead) as exc:
+            print(f"::warning::VerifyIndex unavailable, financing ends {financing['date'].max()}: {exc}")
+    financing.to_csv(history, index=False)
     kospi = module.fetch_kospi()
     foreign = module.fetch_foreign_net_buy()
     bond = module.fetch_korea_10y_yield()
