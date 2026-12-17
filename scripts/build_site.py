@@ -719,6 +719,11 @@ def build(selected_chart: str | None) -> None:
             describe_page(SITE_DIR / category["id"] / "index.html", category["search_description"])
     for chart in charts:
         describe_page(site_path(chart["output_html"]), chart["search_description"])
+        if chart["id"] == "global-30y-bond-intraday":
+            module = importlib.import_module(chart["module"])
+            for item in generated[chart["id"]]["available_dates"]:
+                dated = module.dated_output_path(site_path(chart["output_html"]), datetime.fromisoformat(item["date"]).date())
+                describe_page(dated, f'{item["date"]} 全球长期利率记录。{chart["search_description"]}')
         if gate := chart.get("password_gate"):
             describe_page(site_path(gate["view_html"]), "恒生指数资金流向图表详情，需验证后查看。", private=True)
 
