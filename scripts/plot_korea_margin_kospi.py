@@ -5,7 +5,6 @@ import random
 import re
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from html import unescape
 from http.client import IncompleteRead, RemoteDisconnected
@@ -22,7 +21,7 @@ from mobile_chart_support import add_canvas_mobile_support
 
 START_DATE = "2014-01-01"
 KOFIA_DATA = "https://freesis.kofia.or.kr/meta/getMetaDataList.do"
-NAVER_INVESTOR_TREND = "https://finance.naver.com/sise/investorDealTrendDay.naver"
+NAVER_INVESTOR_TREND = "https://stock.naver.com/api/domestic/market/trend/daily"
 NAVER_INDEX_DAY = "https://finance.naver.com/sise/sise_index_day.naver"
 YAHOO_CHART_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
 KOSPI_YAHOO_SYMBOL = "^KS11"
@@ -89,13 +88,6 @@ def fetch_text(req: Request, encoding: str) -> str:
     raise RuntimeError(f"请求接口失败：{req.full_url}") from last_error
 
 
-def parse_number(value: str) -> int | None:
-    value = value.replace(",", "").replace("+", "").strip()
-    if not value or value == "-":
-        return None
-    return int(value)
-
-
 def parse_float(value: str) -> float | None:
     value = value.replace(",", "").replace("+", "").strip()
     if not value or value == "-":
@@ -108,92 +100,27 @@ def clean_cell(value: str) -> str:
     return unescape(value).strip()
 
 
-def parse_naver_investor_rows(content: str) -> list[dict]:
-    rows = []
-    for row_html in re.findall(r"<tr[^>]*>(.*?)</tr>", content, flags=re.S):
-        cells = [clean_cell(cell) for cell in re.findall(r"<td[^>]*>(.*?)</td>", row_html, flags=re.S)]
-        if len(cells) < 3 or not re.fullmatch(r"\d{2}\.\d{2}\.\d{2}", cells[0]):
-            continue
-        yy, mm, dd = (int(part) for part in cells[0].split("."))
-        row_date = date(2000 + yy, mm, dd)
-        foreign_value = parse_number(cells[2])
-        if foreign_value is None:
-            continue
-        rows.append({"date": row_date, "foreign_net_buy_100m_krw": foreign_value})
-    return rows
-
-
-def fetch_naver_investor_page(bizdate: str, page: int) -> list[dict]:
-    params = urlencode({"bizdate": bizdate, "sosok": "01", "page": page})
-    req = Request(
-        f"{NAVER_INVESTOR_TREND}?{params}",
-        headers={
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Referer": "https://finance.naver.com/sise/sise_index.naver?code=KOSPI",
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/120.0.0.0 Safari/537.36"
-            ),
-        },
-    )
-    return parse_naver_investor_rows(fetch_text(req, "euc-kr"))
-
-
-def fetch_naver_investor_pages(bizdate: str, page_numbers: list[int]) -> list[list[dict]]:
-    batch_rows: list[list[dict] | None] = [None] * len(page_numbers)
-    failed_pages: list[tuple[int, int]] = []
-
-    with ThreadPoolExecutor(max_workers=6) as executor:
-        futures = [
-            executor.submit(fetch_naver_investor_page, bizdate, page_number)
-            for page_number in page_numbers
-        ]
-        for index, future in enumerate(futures):
-            try:
-                batch_rows[index] = future.result()
-            except Exception:
-                failed_pages.append((index, page_numbers[index]))
-
-    for index, page_number in failed_pages:
-        time.sleep(0.4)
-        batch_rows[index] = fetch_naver_investor_page(bizdate, page_number)
-
-    return [page_rows or [] for page_rows in batch_rows]
-
-
 def fetch_foreign_net_buy() -> pd.DataFrame:
-    start_date = pd.to_datetime(START_DATE).date()
-    bizdate = date.today().strftime("%Y%m%d")
-    rows: list[dict] = []
-    seen_dates: set[date] = set()
-    page = 1
-    batch_size = 24
-
+    start_date = date.fromisoformat(START_DATE)
+    bizdate = datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y%m%d")
+    rows = []
+    page = 0
     while True:
-        page_numbers = list(range(page, page + batch_size))
-        batch_rows = fetch_naver_investor_pages(bizdate, page_numbers)
-
-        if not any(batch_rows):
+        params = urlencode(dict(tradeType="KRX", marketType="KOSPI", bizdate=bizdate,
+                                startIdx=page, pageSize=100))
+        payload = fetch_json(Request(f"{NAVER_INVESTOR_TREND}?{params}",
+                                     headers={"User-Agent": "Mozilla/5.0"}))
+        if int(payload["number"]) != page or not payload["content"]:
+            raise RuntimeError(f"Naver KOSPI 外资历史分页异常: {page}")
+        for item in payload["content"]:
+            day = datetime.strptime(item["bizdate"], "%Y%m%d").date()
+            amounts = {v["investorGubun"]: v["diffValue"] for v in item["netAmounts"]}
+            # Naver combines foreign and other foreign investors. Convert KRW to 억원.
+            total = int(amounts["9000"]) + int(amounts.get("9001", 0))
+            rows.append({"date": day, "foreign_net_buy_100m_krw": round(total / 100_000_000)})
+        if day <= start_date:
             break
-
-        oldest = date.today()
-        for page_rows in batch_rows:
-            for row in page_rows:
-                oldest = min(oldest, row["date"])
-                if row["date"] not in seen_dates:
-                    rows.append(row)
-                    seen_dates.add(row["date"])
-
-        if oldest < start_date:
-            break
-
-        page += batch_size
-        if page > 700:
-            break
-
-    if not rows:
-        raise RuntimeError("Naver Finance 外国人净买入接口没有返回数据")
+        page += 1
 
     df = pd.DataFrame(rows)
     df = df[df["date"] >= start_date].copy()

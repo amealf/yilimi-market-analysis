@@ -1,26 +1,33 @@
 site:
   title: Yilimi Market Analysis
+  search_description: Yilimi Market Analysis 汇集亚洲股市融资与外资流向、加密货币流动性、国际油价和各国长期国债收益率，提供交互图表与历史数据下载。
   description: 跟踪 A 股融资余额、BTC/ETH 价格、稳定币发行量、BTC日内主动成交、KOSPI/TAIEX现金流和全球30Y国债收益率。
 
 categories:
   - id: a-share-margin
+    search_description: 对照 A 股、韩国和台湾股市的融资余额与指数走势，查看韩股和台股外资净买入。
     title: 现金流监控
     description: 跟踪 A 股融资余额、KOSPI、TAIEX、韩国和台湾融资余额及外资净买入。
   - id: crypto-liquidity
+    search_description: 查看稳定币供应、ETF 资金流与比特币和以太坊价格的历史关系。
     title: 加密市场流动性
     description: 跟踪 BTC 价格与 USDT 净增速度多空指标。
   - id: intraday-analysis
+    search_description: 查看比特币分钟成交方向，或在韩国 K200 行情中框选区间、分析价格波动。
     title: 日内分析
     description: 跟踪 BTC 日内价格、主动成交和短周期资金压力。
   - id: other-markets
+    search_description: 浏览恒生指数资金流向与国际原油市场事件，查看对应历史图表。
     title: 其他市场
     description: 跟踪 HSI 净买入和原油价格事件。
   - id: global-rates
+    search_description: 对比各国 30 年期国债收益率的长期走势与日内变化，查看分市场历史记录。
     title: 宏观观察
     description: 跟踪美国、日本、韩国、英国30Y国债收益率日内变化，并跟踪美国、日本、韩国、英国、中国大陆30Y日线历史。
 
 charts:
   - id: margin-csi500
+    search_description: 对比 A 股融资余额、中证 500 指数和创业板指的历史走势，查看融资规模随市场变化的情况。
     category: a-share-margin
     title: A股融资余额 与 中证500、创业板指
     description: ""
@@ -29,6 +36,7 @@ charts:
     output_html: charts/a-share-margin/margin-csi500.html
     output_csv: data/a-share-margin/margin-csi500.csv
   - id: usdt-speed-indicator
+    search_description: 对照 USDT、USDC 发行量、ETF 资金流和 BTC、ETH 价格，查看稳定币供应变化与加密市场流动性。
     category: crypto-liquidity
     title: USDT发行量 与 BTC/ETH
     description: ""
@@ -37,6 +45,7 @@ charts:
     output_html: charts/crypto-liquidity/usdt-speed-indicator.html
     output_csv: data/crypto-liquidity/usdt-speed-indicator.csv
   - id: btc-intraday-flow
+    search_description: 查看 Binance BTCUSDT 分钟价格与主动买卖成交量，切换日内周期分析比特币买卖压力。
     category: intraday-analysis
     title: BTC 日内主动成交与价格
     description: Binance BTCUSDT 1分钟历史，默认显示最近24小时；可切换2到5天连续行情和1m、5m、15m、30m、1h周期。
@@ -45,6 +54,7 @@ charts:
     output_html: charts/intraday-analysis/btc-intraday-flow.html
     output_csv: data/intraday-analysis/btc-intraday-flow.csv
   - id: k200-market-intuition-selector
+    search_description: 在 K200 的 15 秒 K 线图中选择交易区间，计算做空收益与最大不利反弹，支持本地 CSV 数据。
     category: intraday-analysis
     title: K200 行情直觉选择器
     description: 浏览默认 K200 15 秒 K 线，框选行情后计算做空收益与最大不利反弹；自定义 CSV/TSV 仅在本机浏览器内处理，不上传、不保存。
@@ -60,6 +70,7 @@ charts:
       - label: 本机隐私
         value: 上传文件不上传、不保存
   - id: korea-margin-kospi
+    search_description: 对比韩国综合股价指数 KOSPI、信用交易融资余额和外资净买入，可叠加韩国十年期国债收益率与美元兑韩元汇率。
     category: a-share-margin
     title: KOSPI & Cash flow
     description: KOSPI、韩国信用交易融资余额、外国人净买入、韩国10年国债收益率和USD/KRW的对比图。
@@ -68,6 +79,7 @@ charts:
     output_html: charts/a-share-margin/korea-margin-kospi.html
     output_csv: data/a-share-margin/korea-margin-kospi.csv
   - id: taiwan-margin-taiex
+    search_description: 查看台湾加权指数 TAIEX、融资余额、外资净买入与美元兑新台币汇率的历史走势。
     category: a-share-margin
     title: TAIEX & Cash flow
     description: TAIEX、台湾融资余额、外资净买入和USD/TWD的对比图。
@@ -76,6 +88,7 @@ charts:
     output_html: charts/a-share-margin/taiwan-margin-taiex.html
     output_csv: data/a-share-margin/taiwan-margin-taiex.csv
   - id: hsi-net-flow
+    search_description: 恒生指数 HSI 资金流向图入口。验证后可对照 K 线、累计净买入与大单净买入。
     category: other-markets
     title: HSI K线与累计净买入
     description: HSI K线、累计净买入、BSA净买入、连续单净买入、大单净买入和总买卖量。
@@ -93,6 +106,7 @@ charts:
       - label: 默认周期
         value: 周线
   - id: oil-price-events
+    search_description: 在 WTI 与布伦特原油价格图上查看市场事件，比较日线与 30 分钟行情。
     category: other-markets
     title: WTI/Brent 原油价格与事件
     description: CME WTI默认显示，ICE Brent可开启；日线数据从2020-01-01开始，30分钟数据最多显示6个月，周末和无交易时段保留空白。
@@ -101,6 +115,7 @@ charts:
     output_html: charts/other-markets/oil-price-events.html
     output_csv: data/other-markets/oil-price-events.csv
   - id: global-30y-bond-intraday
+    search_description: 按 UTC 时间对比各市场 30 年期国债收益率相对开盘的分钟变化，查看日内波动。
     category: global-rates
     title: Global 30Y Sovereign Yield Intraday Moves
     description: UTC+0日内分钟级30Y国债收益率变化；CSV数据缺失时不补造。
@@ -109,6 +124,7 @@ charts:
     output_html: charts/global-rates/global-30y-bond-intraday.html
     output_csv: data/global-rates/global-30y-bond-intraday.csv
   - id: global-30y-bond-daily-history
+    search_description: 比较美国、日本、韩国、英国和中国大陆的 30 年期国债收益率日线历史，查看长期利率变化。
     category: global-rates
     title: Global 30Y Sovereign Yield Daily History
     description: 美国、日本、韩国、英国、中国大陆30Y国债收益率日线历史；周末从横轴隐藏。

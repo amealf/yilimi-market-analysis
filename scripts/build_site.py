@@ -683,6 +683,16 @@ def write_index(config: dict, generated: dict, selected_ids: set[str]) -> None:
     )
 
 
+def describe_page(path: Path, description: str, *, private: bool = False) -> None:
+    page = path.read_text(encoding="utf-8")
+    if "<head>" not in page:
+        raise ValueError(f"Missing head in {path}")
+    tags = f'<meta name="description" content="{html.escape(description)}">'
+    if private:
+        tags += '<meta name="robots" content="noindex">'
+    path.write_text(page.replace("<head>", "<head>" + tags, 1), encoding="utf-8")
+
+
 def build(selected_chart: str | None) -> None:
     config = load_config()
     ensure_site_dirs()
@@ -703,6 +713,14 @@ def build(selected_chart: str | None) -> None:
 
     selected_ids = {chart["id"] for chart in charts}
     write_index(config, generated, selected_ids)
+    describe_page(SITE_DIR / "index.html", config["site"]["search_description"])
+    for category in config["categories"]:
+        if any(chart["category"] == category["id"] for chart in charts):
+            describe_page(SITE_DIR / category["id"] / "index.html", category["search_description"])
+    for chart in charts:
+        describe_page(site_path(chart["output_html"]), chart["search_description"])
+        if gate := chart.get("password_gate"):
+            describe_page(site_path(gate["view_html"]), "恒生指数资金流向图表详情，需验证后查看。", private=True)
 
 
 def parse_args() -> argparse.Namespace:
