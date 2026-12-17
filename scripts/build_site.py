@@ -116,7 +116,16 @@ def build_korea_margin_kospi(chart: dict) -> dict:
     sys.path.insert(0, str(SCRIPTS_DIR))
     module = importlib.import_module(chart["module"])
 
-    financing = module.fetch_credit_financing_balance()
+    history = ROOT / "data/a-share-margin/kofia-history.csv"
+    financing = pd.read_csv(history)
+    financing["date"] = pd.to_datetime(financing["date"]).dt.date
+    try:
+        recent = module.fetch_credit_financing_balance(financing["date"].max())
+    except RuntimeError as exc:
+        print(f"::warning::KOFIA unavailable, financing ends {financing['date'].max()}: {exc}")
+    else:
+        financing = pd.concat([financing, recent]).drop_duplicates("date", keep="last")
+        financing.to_csv(history, index=False)
     kospi = module.fetch_kospi()
     foreign = module.fetch_foreign_net_buy()
     bond = module.fetch_korea_10y_yield()
@@ -374,6 +383,7 @@ def build_global_30y_bond_daily(chart: dict) -> dict:
 
     return module.build(
         config_path=ROOT / "global_30y_bond_daily" / "config.yaml",
+        refresh_cache=True,
         output_html=html_path,
         data_csv=csv_path,
     )

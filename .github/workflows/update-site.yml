@@ -45,6 +45,7 @@ jobs:
         run: |
           if [ -d data/global_30y_bond_intraday ] || [ -d data/global_30y_bond_daily ]; then
             git config user.name "github-actions[bot]"
+            git add data/a-share-margin/kofia-history.csv
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             [ -d data/global_30y_bond_intraday ] && git add data/global_30y_bond_intraday
             [ -d data/global_30y_bond_daily ] && git add data/global_30y_bond_daily

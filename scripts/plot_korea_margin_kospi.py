@@ -40,7 +40,7 @@ def fetch_json(req: Request) -> dict:
         content_type = "unknown"
         received_bytes: int | str = "unknown"
         try:
-            with urlopen(req, timeout=45) as resp:
+            with urlopen(req, timeout=10 if req.full_url == KOFIA_DATA else 45) as resp:
                 status = getattr(resp, "status", "unknown")
                 content_type = resp.headers.get("Content-Type", "unknown")
                 raw = resp.read()
@@ -185,13 +185,15 @@ def kofia_date_ranges(start_day: date, end_day: date) -> list[tuple[date, date]]
     return ranges
 
 
-def fetch_credit_financing_balance() -> pd.DataFrame:
-    start_day = datetime.strptime(START_DATE, "%Y-%m-%d").date()
+def fetch_credit_financing_balance(start_day: date | None = None) -> pd.DataFrame:
+    start_day = start_day or datetime.strptime(START_DATE, "%Y-%m-%d").date()
     end_day = date.today()
     try:
         rows = fetch_kofia_rows(start_day, end_day)
     except RuntimeError as exc:
         ranges = kofia_date_ranges(start_day, end_day)
+        if len(ranges) <= 1:
+            raise
         print(
             "[warn] KOFIA 全历史请求失败，改用 "
             f"{KOFIA_CHUNK_DAYS} 天分段获取（共 {len(ranges)} 段）：{exc}",
