@@ -69,6 +69,16 @@ charts:
         value: K200 干净 15 秒序列
       - label: 本机隐私
         value: 上传文件不上传、不保存
+  - id: ewy-one-year-alpha
+    category: a-share-margin
+    title: EWY 趋势策略与 KOSPI 外资
+    search_description: 对照 EWY 复权收盘、200 日均线与 KOSPI 外资累计净额，查看模拟策略的历史仓位。
+    description: EWY 价格与外资累计净额使用独立纵轴。研究样本截至 2026 年 12 月 16 日。
+    builder: static_html
+    source_html: static/a-share-margin/ewy-one-year-alpha.html
+    source_csv: static/a-share-margin/ewy-kospi-cumulative-flow.csv
+    output_html: charts/a-share-margin/ewy-one-year-alpha.html
+    output_csv: data/a-share-margin/ewy-kospi-cumulative-flow.csv
   - id: korea-margin-kospi
     search_description: 对比韩国综合股价指数 KOSPI、信用交易融资余额和外资净买入，可叠加韩国十年期国债收益率与美元兑韩元汇率。
     category: a-share-margin
