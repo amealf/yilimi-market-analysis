@@ -69,16 +69,6 @@ charts:
         value: K200 干净 15 秒序列
       - label: 本机隐私
         value: 上传文件不上传、不保存
-  - id: ewy-qqq-relative
-    category: a-share-margin
-    title: EWY 与 QQQ 相对变动
-    search_description: 对比 EWY 与 QQQ 的累计涨跌幅、单根 K 线涨跌幅差和 KOSPI 外资累计净买入。
-    description: 打开图表，点击「外资累计」可显示右轴，单位为万亿韩元。
-    builder: static_html
-    source_html: static/intraday-analysis/ewy-qqq-relative.html
-    source_csv: static/intraday-analysis/ewy-qqq-relative.csv
-    output_html: charts/intraday-analysis/ewy-qqq-relative.html
-    output_csv: data/intraday-analysis/ewy-qqq-relative.csv
   - id: korea-margin-kospi
     search_description: 对比韩国综合股价指数 KOSPI、信用交易融资余额和外资净买入，可叠加韩国十年期国债收益率与美元兑韩元汇率。
     category: a-share-margin
