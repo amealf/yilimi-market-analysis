@@ -339,6 +339,11 @@ def build_static_html(chart: dict) -> dict:
         )
     else:
         shutil.copy2(ROOT / chart["source_html"], html_path)
+    if chart["id"] == "ewy-qqq-relative":
+        # Keep previously shared EWY links pointing at the chart.
+        old_path = site_path("charts/a-share-margin/ewy-one-year-alpha.html")
+        old_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(html_path, old_path)
     shutil.copy2(ROOT / chart["source_csv"], csv_path)
     return {
         "metrics": chart.get("metrics", []),
